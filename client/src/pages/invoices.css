@@ -1,0 +1,1168 @@
+/* ==================================================================
+   Folio Desk (/nikiblasco): private invoice / receipt page
+   Every selector is scoped to .lx-* (or body:has(.lx-root)), so
+   nothing here touches the rest of the Luxarna site.
+   ================================================================== */
+
+.lx-root {
+  --lx-ink: #12070a;
+  --lx-wine: #240b12;
+  --lx-ox: #4a1d28;
+  --lx-ox-2: #5c1f2e;
+  --lx-ox-3: #7a2a3d;
+  --lx-brass: #c9a45c;
+  --lx-brass-hi: #efd9a2;
+  --lx-brass-lo: #8f6d31;
+  --lx-cream: #f5ecdc;
+  --lx-cream-dim: rgba(245, 236, 220, 0.66);
+  --lx-cream-faint: rgba(245, 236, 220, 0.38);
+  --lx-line: rgba(201, 164, 92, 0.24);
+  --lx-error: #f0a08a;
+  --lx-ok: #1f7a4d;
+  --lx-amber: #b3680a;
+  --lx-serif: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif;
+  --lx-sans: "Manrope", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --lx-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+  overflow-x: hidden;
+  background: var(--lx-ink);
+  color: var(--lx-cream);
+  font-family: var(--lx-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.lx-root *,
+.lx-root *::before,
+.lx-root *::after {
+  box-sizing: border-box;
+}
+
+/* While this page is mounted: dark page edges, and hide the site's
+   floating chatbot / promo popup / toasts that sit beside the router. */
+body:has(.lx-root) {
+  background: #12070a;
+}
+body:has(.lx-root) #root > :not(.lx-root) {
+  display: none !important;
+}
+
+/* ------------------------- ambient backdrop ------------------------ */
+
+.lx-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 700px at 8% -12%, rgba(201, 164, 92, 0.17), transparent 60%),
+    radial-gradient(900px 640px at 108% 18%, rgba(122, 42, 61, 0.55), transparent 62%),
+    radial-gradient(1000px 800px at 40% 125%, rgba(92, 31, 46, 0.7), transparent 60%),
+    linear-gradient(180deg, #1a090e 0%, #12070a 100%);
+}
+/* a slow, drifting "desk lamp" pool of light */
+.lx-ambient::before {
+  content: "";
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  left: 45%;
+  top: 10%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(239, 217, 162, 0.09), transparent 62%);
+  filter: blur(10px);
+  animation: lx-drift 26s ease-in-out infinite alternate;
+}
+/* film grain */
+.lx-ambient::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.08;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+@keyframes lx-drift {
+  0% { transform: translate(-30%, -10%) scale(1); }
+  100% { transform: translate(-60%, 20%) scale(1.15); }
+}
+
+/* --------------------------- typography --------------------------- */
+
+.lx-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--lx-brass);
+}
+
+.lx-root :focus-visible {
+  outline: 2px solid var(--lx-brass-hi);
+  outline-offset: 3px;
+}
+
+/* ----------------------------- buttons ----------------------------- */
+
+.lx-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: 600 14px/1 var(--lx-sans);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s var(--lx-ease), box-shadow 0.25s var(--lx-ease),
+    background-color 0.2s, color 0.2s, border-color 0.2s, opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.lx-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.lx-btn-lg {
+  padding: 15px 24px;
+  font-size: 15px;
+}
+
+.lx-btn-brass {
+  color: #2a0d15;
+  background: linear-gradient(135deg, #f3dfab 0%, #d4b06a 42%, #a9813d 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 10px 30px -10px rgba(201, 164, 92, 0.65);
+}
+.lx-btn-brass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s var(--lx-ease);
+}
+.lx-btn-brass:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 16px 36px -12px rgba(201, 164, 92, 0.85);
+}
+.lx-btn-brass:not(:disabled):hover::after {
+  transform: translateX(120%);
+}
+.lx-btn-brass:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.lx-btn-outline {
+  color: var(--lx-brass-hi);
+  background: rgba(201, 164, 92, 0.06);
+  border-color: rgba(201, 164, 92, 0.55);
+}
+.lx-btn-outline:not(:disabled):hover {
+  background: rgba(201, 164, 92, 0.14);
+  border-color: var(--lx-brass-hi);
+}
+
+.lx-btn-ghost {
+  color: var(--lx-cream-dim);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(245, 236, 220, 0.14);
+}
+.lx-btn-ghost:hover {
+  color: var(--lx-cream);
+  border-color: rgba(201, 164, 92, 0.6);
+}
+
+.lx-link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--lx-cream-dim);
+  font: 500 13px var(--lx-sans);
+  text-decoration: underline;
+  text-decoration-color: rgba(201, 164, 92, 0.5);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.lx-link:hover {
+  color: var(--lx-brass-hi);
+}
+
+/* =========================== lock screen =========================== */
+
+.lx-lock {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px 16px;
+}
+
+.lx-lock-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 44px 36px 34px;
+  text-align: center;
+  border: 1px solid transparent;
+  border-radius: 28px;
+  background:
+    linear-gradient(180deg, rgba(58, 20, 31, 0.86), rgba(24, 8, 13, 0.92)) padding-box,
+    linear-gradient(160deg, rgba(239, 217, 162, 0.75), rgba(201, 164, 92, 0.12) 40%, rgba(201, 164, 92, 0.5)) border-box;
+  box-shadow: 0 40px 120px -30px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(14px);
+  animation: lx-rise 0.9s var(--lx-ease) both;
+}
+.lx-shake {
+  animation: lx-shake 0.5s var(--lx-ease) both;
+}
+
+.lx-crest {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin: 0 auto 22px;
+}
+.lx-crest-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #8f6d31, #efd9a2, #c9a45c, #5c3f14, #efd9a2, #8f6d31);
+  animation: lx-spin 9s linear infinite;
+  -webkit-mask: radial-gradient(circle, transparent 41px, #000 42px);
+  mask: radial-gradient(circle, transparent 41px, #000 42px);
+  box-shadow: 0 0 40px rgba(201, 164, 92, 0.35);
+}
+.lx-crest-letter {
+  font: 600 48px/1 var(--lx-serif);
+  background: linear-gradient(180deg, #f6e4b4, #b88f45);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transform: translateY(-2px);
+}
+
+.lx-lock-title {
+  margin: 8px 0 6px;
+  font: 600 40px/1.05 var(--lx-serif);
+  letter-spacing: 0.01em;
+  color: var(--lx-cream);
+}
+.lx-lock-sub {
+  margin: 0 0 30px;
+  color: var(--lx-cream-dim);
+  font-size: 14px;
+}
+.lx-lock .lx-label {
+  text-align: left;
+}
+.lx-pw-row {
+  display: flex;
+  gap: 10px;
+}
+.lx-pw-row .lx-input {
+  flex: 1;
+  min-width: 0;
+  letter-spacing: 0.2em;
+}
+.lx-lock-err {
+  min-height: 22px;
+  margin: 12px 0 0;
+  color: var(--lx-error);
+  font-size: 13px;
+}
+
+/* ============================ folio desk =========================== */
+
+.lx-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 22px 32px;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, rgba(201, 164, 92, 0.45), transparent) 1;
+  animation: lx-fade 0.8s var(--lx-ease) both;
+}
+.lx-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.lx-monogram {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 164, 92, 0.6);
+  background: radial-gradient(circle at 30% 25%, rgba(239, 217, 162, 0.25), rgba(74, 29, 40, 0.6));
+  font: 600 24px/1 var(--lx-serif);
+  color: var(--lx-brass-hi);
+  box-shadow: 0 0 24px rgba(201, 164, 92, 0.18);
+}
+.lx-brand-title {
+  margin: 2px 0 0;
+  font: 600 24px/1 var(--lx-serif);
+  color: var(--lx-cream);
+}
+
+.lx-desk {
+  display: grid;
+  grid-template-columns: minmax(380px, 470px) minmax(0, 1fr);
+  align-items: start;
+  gap: 40px;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 34px 32px 72px;
+}
+
+/* ------------------------------ panel ------------------------------ */
+
+.lx-panel {
+  padding: 30px 28px 28px;
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background:
+    linear-gradient(180deg, rgba(66, 24, 35, 0.72), rgba(26, 9, 14, 0.82)) padding-box,
+    linear-gradient(170deg, rgba(239, 217, 162, 0.5), rgba(201, 164, 92, 0.08) 35%, rgba(201, 164, 92, 0.3)) border-box;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(12px);
+  animation: lx-rise 0.8s 0.05s var(--lx-ease) both;
+}
+
+.lx-panel-head {
+  margin-bottom: 8px;
+}
+.lx-panel-title {
+  margin: 0 0 16px;
+  font: 600 30px/1.1 var(--lx-serif);
+  color: var(--lx-cream);
+}
+.lx-meter {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(245, 236, 220, 0.08);
+  overflow: hidden;
+}
+.lx-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8f6d31, #efd9a2);
+  box-shadow: 0 0 12px rgba(239, 217, 162, 0.6);
+  transition: width 0.5s var(--lx-ease);
+}
+.lx-meter-text {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--lx-cream-faint);
+  letter-spacing: 0.04em;
+}
+
+/* ------------------------------ form ------------------------------- */
+
+.lx-form {
+  display: grid;
+  gap: 6px;
+}
+.lx-fieldset {
+  margin: 0;
+  padding: 22px 0 6px;
+  border: 0;
+  border-top: 1px solid rgba(201, 164, 92, 0.16);
+  min-width: 0;
+}
+.lx-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  margin-bottom: 16px;
+  font: 600 22px/1 var(--lx-serif);
+  color: var(--lx-cream);
+  float: left; /* lets the legend sit inside the fieldset flow */
+  width: 100%;
+}
+.lx-legend + * {
+  clear: both;
+}
+.lx-numeral {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 99px;
+  border: 1px solid rgba(201, 164, 92, 0.5);
+  font: italic 600 14px/1 var(--lx-serif);
+  color: var(--lx-brass-hi);
+  letter-spacing: 0.06em;
+}
+
+.lx-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.lx-row > .lx-field {
+  min-width: 0;
+}
+
+.lx-field {
+  margin-bottom: 16px;
+}
+.lx-label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--lx-cream-dim);
+}
+.lx-optional {
+  margin-left: 4px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  color: var(--lx-cream-faint);
+}
+
+.lx-input {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(201, 164, 92, 0.26);
+  border-radius: 12px;
+  background: rgba(10, 3, 6, 0.45);
+  color: var(--lx-cream);
+  font: 500 16px/1.35 var(--lx-sans);
+  color-scheme: dark;
+  transition: border-color 0.2s, box-shadow 0.25s, background-color 0.2s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.lx-input::placeholder {
+  color: rgba(245, 236, 220, 0.28);
+}
+.lx-input:hover {
+  border-color: rgba(201, 164, 92, 0.45);
+}
+.lx-input:focus {
+  outline: none;
+  border-color: var(--lx-brass);
+  background: rgba(10, 3, 6, 0.6);
+  box-shadow: 0 0 0 4px rgba(201, 164, 92, 0.16), 0 0 24px -6px rgba(239, 217, 162, 0.4);
+}
+.lx-input:focus-visible {
+  outline: none;
+}
+.lx-input[aria-invalid="true"] {
+  border-color: rgba(240, 160, 138, 0.7);
+}
+.lx-textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+.lx-select {
+  padding-right: 40px;
+  background-image: linear-gradient(45deg, transparent 50%, #c9a45c 50%),
+    linear-gradient(135deg, #c9a45c 50%, transparent 50%);
+  background-position: calc(100% - 20px) 52%, calc(100% - 15px) 52%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.lx-select option,
+.lx-select optgroup {
+  background: #240b12;
+  color: var(--lx-cream);
+}
+.lx-root input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(78%) sepia(30%) saturate(560%) hue-rotate(6deg);
+  cursor: pointer;
+}
+
+.lx-money {
+  position: relative;
+}
+.lx-money-sym {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 600 16px var(--lx-sans);
+  color: var(--lx-brass);
+  pointer-events: none;
+}
+.lx-money .lx-input {
+  padding-left: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lx-error,
+.lx-hint {
+  margin: 6px 2px 0;
+  font-size: 12.5px;
+}
+.lx-error {
+  color: var(--lx-error);
+}
+.lx-hint {
+  color: var(--lx-cream-faint);
+}
+
+.lx-calc {
+  margin: -2px 0 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px dashed rgba(201, 164, 92, 0.3);
+  background: rgba(201, 164, 92, 0.05);
+  font-size: 13.5px;
+  color: var(--lx-cream-dim);
+  font-variant-numeric: tabular-nums;
+}
+.lx-calc strong {
+  color: var(--lx-brass-hi);
+  font-weight: 700;
+}
+
+/* payment method pills */
+.lx-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lx-pill {
+  position: relative;
+  cursor: pointer;
+}
+.lx-pill input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.lx-pill span {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 236, 220, 0.16);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--lx-cream-dim);
+  transition: all 0.2s var(--lx-ease);
+}
+.lx-pill:hover span {
+  border-color: rgba(201, 164, 92, 0.55);
+  color: var(--lx-cream);
+}
+.lx-pill input:checked + span {
+  color: #2a0d15;
+  border-color: transparent;
+  background: linear-gradient(135deg, #f3dfab, #c9a45c);
+  box-shadow: 0 6px 18px -8px rgba(201, 164, 92, 0.8);
+}
+.lx-pill input:focus-visible + span {
+  outline: 2px solid var(--lx-brass-hi);
+  outline-offset: 3px;
+}
+
+/* actions */
+.lx-actions {
+  padding-top: 18px;
+  border-top: 1px solid rgba(201, 164, 92, 0.16);
+}
+.lx-missing {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(240, 160, 138, 0.3);
+  background: rgba(240, 160, 138, 0.07);
+  animation: lx-fade 0.35s var(--lx-ease) both;
+}
+.lx-missing-title {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--lx-error);
+}
+.lx-missing ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lx-missing li {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(240, 160, 138, 0.12);
+  color: #f6c3b4;
+  font-size: 12.5px;
+}
+.lx-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.lx-btn-row-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+.lx-receipt-no {
+  font: 600 12px var(--lx-sans);
+  letter-spacing: 0.08em;
+  color: var(--lx-brass);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----------------------------- preview ----------------------------- */
+
+.lx-preview {
+  position: sticky;
+  top: 24px;
+  min-width: 0;
+  animation: lx-rise 0.9s 0.15s var(--lx-ease) both;
+}
+/* lamp glow behind the sheet */
+.lx-preview::before {
+  content: "";
+  position: absolute;
+  inset: -40px -20px auto;
+  height: 70%;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 30%, rgba(239, 217, 162, 0.16), transparent 70%);
+  filter: blur(20px);
+}
+.lx-preview-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--lx-cream-faint);
+}
+.lx-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d99a3c;
+  box-shadow: 0 0 0 4px rgba(217, 154, 60, 0.15);
+}
+.lx-dot-live {
+  background: #3fcf8e;
+  box-shadow: 0 0 0 4px rgba(63, 207, 142, 0.18);
+  animation: lx-pulse 2s ease-in-out infinite;
+}
+
+.lx-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.lx-sheet-wrap {
+  width: 794px;
+  margin: 0 auto;
+  transform-origin: top left;
+}
+@media (max-width: 1220px) {
+  .lx-sheet-wrap {
+    margin: 0;
+  }
+}
+
+/* ============================== receipt ============================ */
+/* The sheet is A4 at 96dpi: 794 × 1123px (210 × 297mm). */
+
+.lx-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 794px;
+  min-height: 1123px;
+  padding: 50px 54px 34px;
+  overflow: hidden;
+  border-radius: 4px;
+  background:
+    radial-gradient(1200px 500px at 50% -10%, #ffffff, #fffdf9 60%, #fbf7f1);
+  color: #2b1a1e;
+  font: 400 12.5px/1.5 var(--lx-sans);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 2px 4px rgba(0, 0, 0, 0.25),
+    0 30px 60px -10px rgba(0, 0, 0, 0.55),
+    0 60px 120px -40px rgba(0, 0, 0, 0.6);
+}
+/* thin brass gilt edge at the top of the sheet */
+.lx-sheet::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 6px;
+  background: linear-gradient(90deg, #4a1d28, #5c1f2e 40%, #c9a45c 50%, #5c1f2e 60%, #4a1d28);
+}
+/* shine that sweeps across once when the receipt is issued */
+.lx-sheet.lx-is-issued::after {
+  content: "";
+  position: absolute;
+  inset: -20% -60%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(239, 217, 162, 0.35) 50%, transparent 60%);
+  animation: lx-sweep 1.3s 0.25s var(--lx-ease) both;
+}
+
+.lx-watermark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-28deg);
+  font: 700 190px/1 var(--lx-serif);
+  letter-spacing: 0.14em;
+  color: rgba(92, 31, 46, 0.065);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.lx-sheet p,
+.lx-sheet h2,
+.lx-sheet dl,
+.lx-sheet dd {
+  margin: 0;
+}
+.lx-ph {
+  color: #b6a49c;
+  font-style: italic;
+}
+
+.lx-r-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+}
+.lx-r-hotel {
+  font: 700 30px/1.05 var(--lx-serif);
+  letter-spacing: 0.12em;
+  color: #4a1d28;
+  margin-bottom: 6px !important;
+}
+.lx-r-sub {
+  font-size: 12px;
+  color: #6b5359;
+  letter-spacing: 0.02em;
+}
+.lx-r-head-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  text-align: right;
+}
+.lx-r-doc {
+  max-width: 230px;
+  font: 700 13px/1.35 var(--lx-sans);
+  letter-spacing: 0.16em;
+  color: #5c1f2e;
+}
+
+.lx-badge {
+  display: inline-block;
+  padding: 7px 16px;
+  border-radius: 6px;
+  font: 800 13px/1 var(--lx-sans);
+  letter-spacing: 0.22em;
+}
+.lx-badge-draft {
+  border: 1.5px dashed #c8b5ad;
+  color: #b6a49c;
+}
+.lx-badge-paid {
+  border: 2.5px solid var(--lx-ok);
+  color: var(--lx-ok);
+  background: rgba(31, 122, 77, 0.07);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(31, 122, 77, 0.45);
+}
+.lx-badge-part {
+  border: 2.5px solid var(--lx-amber);
+  color: var(--lx-amber);
+  background: rgba(179, 104, 10, 0.07);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(179, 104, 10, 0.45);
+}
+.lx-stamp {
+  transform: rotate(-5deg);
+  animation: lx-stamp 0.62s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+.lx-r-rule {
+  height: 0;
+  margin: 22px 0 22px;
+  border-top: 2px solid #4a1d28;
+  border-bottom: 1px solid #c9a45c;
+  padding-top: 2px;
+}
+
+.lx-r-boxes {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.lx-r-box {
+  padding: 14px 16px 15px;
+  border: 1px solid #eadfd5;
+  border-top: 3px solid #5c1f2e;
+  border-radius: 4px;
+  background: #fcf8f3;
+}
+.lx-r-box-title {
+  margin-bottom: 10px !important;
+  font: 800 10.5px/1 var(--lx-sans);
+  letter-spacing: 0.2em;
+  color: #5c1f2e;
+}
+.lx-r-dl {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: 6px 10px;
+}
+.lx-r-dl dt {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8a7177;
+}
+.lx-r-dl dd {
+  font-weight: 600;
+  color: #2b1a1e;
+  overflow-wrap: anywhere;
+}
+.lx-r-address {
+  white-space: pre-line;
+  font-weight: 500 !important;
+}
+.lx-r-mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow-wrap: normal !important;
+}
+.lx-r-box + .lx-r-box .lx-r-dl {
+  grid-template-columns: 96px 1fr;
+}
+.lx-r-ok {
+  color: var(--lx-ok);
+}
+.lx-r-warn {
+  color: var(--lx-amber);
+}
+
+.lx-r-table {
+  width: 100%;
+  margin-bottom: 16px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.lx-r-table th {
+  padding: 9px 10px;
+  background: #4a1d28;
+  color: #fff;
+  font: 700 10px/1.2 var(--lx-sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: left;
+}
+.lx-r-table td {
+  padding: 10px;
+  border-bottom: 1px solid #eadfd5;
+  vertical-align: top;
+}
+.lx-r-table tbody tr:nth-child(odd) td {
+  background: #fdfaf6;
+}
+.lx-num {
+  text-align: right !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lx-nowrap {
+  white-space: nowrap;
+}
+.lx-r-items td:nth-child(2) {
+  width: 52%;
+}
+
+.lx-r-totals {
+  width: 360px;
+  margin: 2px 0 20px auto;
+  font-variant-numeric: tabular-nums;
+}
+.lx-r-trow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f0e6dc;
+}
+.lx-r-trow span:last-child {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lx-r-total {
+  margin: 4px 0;
+  border: 0;
+  border-radius: 3px;
+  background: #4a1d28;
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+}
+.lx-r-balance {
+  margin-top: 4px;
+  border: 0;
+  border-radius: 3px;
+  font-weight: 700;
+  font-size: 13px;
+  background: #f6f1ec;
+}
+.lx-r-balance-ok {
+  background: #e7f4ec;
+  color: var(--lx-ok);
+}
+.lx-r-balance-due {
+  background: #fdf0dc;
+  color: var(--lx-amber);
+}
+
+.lx-r-notes {
+  padding: 13px 16px;
+  border-left: 3px solid #c9a45c;
+  background: #fcf8f3;
+  color: #4b383d;
+}
+.lx-r-notes .lx-r-box-title {
+  margin-bottom: 6px !important;
+}
+
+.lx-r-sigs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  margin-top: auto;
+  padding-top: 44px;
+}
+.lx-r-sig {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b5359;
+}
+.lx-r-sig-line {
+  display: block;
+  height: 0;
+  margin-bottom: 8px;
+  border-top: 1px solid #4a1d28;
+}
+
+.lx-r-foot {
+  margin-top: 26px;
+  padding-top: 12px;
+  border-top: 1px solid #eadfd5;
+  text-align: center;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: #8a7177;
+}
+
+/* ---------------------------- keyframes ---------------------------- */
+
+@keyframes lx-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes lx-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes lx-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes lx-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(5px); }
+  30%, 50%, 70% { transform: translateX(-9px); }
+  40%, 60% { transform: translateX(9px); }
+}
+@keyframes lx-pulse {
+  50% { box-shadow: 0 0 0 8px rgba(63, 207, 142, 0); }
+}
+@keyframes lx-stamp {
+  0% { opacity: 0; transform: scale(2.6) rotate(-16deg); filter: blur(2px); }
+  55% { opacity: 1; transform: scale(0.9) rotate(-4deg); filter: none; }
+  75% { transform: scale(1.06) rotate(-5.5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-5deg); }
+}
+@keyframes lx-sweep {
+  from { transform: translateX(-60%); opacity: 1; }
+  to { transform: translateX(60%); opacity: 0; }
+}
+
+/* ---------------------------- responsive --------------------------- */
+
+@media (max-width: 1100px) {
+  .lx-desk {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 760px;
+    gap: 32px;
+    padding: 24px 20px 56px;
+  }
+  .lx-preview {
+    position: static;
+  }
+  .lx-topbar {
+    padding: 18px 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .lx-desk {
+    padding: 16px 16px 48px;
+  }
+  .lx-topbar {
+    padding: 14px 16px;
+  }
+  .lx-brand-title {
+    font-size: 20px;
+  }
+  .lx-panel {
+    padding: 22px 18px 20px;
+    border-radius: 20px;
+  }
+  .lx-panel-title {
+    font-size: 26px;
+  }
+  .lx-row,
+  .lx-btn-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 14px;
+  }
+  .lx-btn-row {
+    gap: 10px;
+  }
+  .lx-lock-card {
+    padding: 36px 22px 26px;
+  }
+  .lx-lock-title {
+    font-size: 34px;
+  }
+  .lx-pw-row {
+    flex-direction: column;
+  }
+}
+
+/* -------------------------- reduced motion ------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-root *,
+  .lx-root *::before,
+  .lx-root *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ------------------------------ print ------------------------------ */
+
+/* Named page: only the receipt sheet uses it, so printing any other
+   page of the site keeps the browser's normal page settings. */
+@page lx-a4 {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+
+  html,
+  body:has(.lx-root) {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  /* Only the receipt: hide everything else the site renders. */
+  body:has(.lx-root) #root > :not(.lx-root),
+  body:has(.lx-root) > :not(#root) {
+    display: none !important;
+  }
+
+  .lx-root {
+    min-height: 0;
+    background: none !important;
+    overflow: visible;
+  }
+  .lx-root * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    animation: none !important;
+    transition: none !important;
+  }
+  .lx-ambient,
+  .lx-topbar,
+  .lx-panel,
+  .lx-preview-label,
+  .lx-preview::before,
+  .lx-sheet::after {
+    display: none !important;
+  }
+  .lx-desk,
+  .lx-preview {
+    display: block;
+    position: static;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+  .lx-stage {
+    height: auto !important;
+    overflow: visible;
+  }
+  .lx-sheet-wrap {
+    width: 210mm;
+    margin: 0;
+    transform: none !important;
+  }
+  .lx-sheet {
+    page: lx-a4;
+    width: 210mm;
+    height: 296mm; /* a hair under A4 so it never spills onto page 2 */
+    min-height: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: #fff;
+    page-break-after: avoid;
+    break-after: avoid;
+    break-inside: avoid;
+  }
+}
